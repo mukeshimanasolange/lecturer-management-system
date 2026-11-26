@@ -1,3 +1,4 @@
+
 pipeline {
     agent any
 
@@ -39,6 +40,7 @@ pipeline {
 
                         docker build -f backend/dockerfile \
                             -t "$BACKEND_IMAGE:$IMAGE_TAG" ./backend
+
                         docker build -f frontend/dockerfile \
                             -t "$FRONTEND_IMAGE:$IMAGE_TAG" ./frontend
 
@@ -47,6 +49,7 @@ pipeline {
 
                         docker tag "$BACKEND_IMAGE:$IMAGE_TAG" "$BACKEND_IMAGE:latest"
                         docker tag "$FRONTEND_IMAGE:$IMAGE_TAG" "$FRONTEND_IMAGE:latest"
+
                         docker push "$BACKEND_IMAGE:latest"
                         docker push "$FRONTEND_IMAGE:latest"
                     '''
@@ -56,11 +59,24 @@ pipeline {
 
         stage('Deploy') {
             steps {
-                sh '''
-                    set -eu
-                    docker compose pull
-                    docker compose up -d --remove-orphans
-                '''
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub-credentials',
+                    usernameVariable: 'DOCKERHUB_USERNAME',
+                    passwordVariable: 'DOCKERHUB_PASSWORD'
+                )]) {
+                    sh '''
+                        set -eu
+                        set +x
+
+                        printf '%s' "$DOCKERHUB_PASSWORD" |
+                            docker login --username "$DOCKERHUB_USERNAME" --password-stdin
+
+                        docker compose pull
+                        docker compose up -d --remove-orphans
+
+                        docker compose ps
+                    '''
+                }
             }
         }
     }
