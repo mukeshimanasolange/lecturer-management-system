@@ -1,0 +1,14 @@
+services:
+  backend:
+    image: mukeshimanasolange/lecturer-management-backend:latest
+    container_name: lecturer-management-backend
+    ports:
+      - "5000:5000"
+
+  frontend:
+    image: mukeshimanasolange/lecturer-management-frontend:latest
+    container_name: lecturer-management-frontend
+    ports:
+      - "8081:80"
+    depends_on:
+      - backend
